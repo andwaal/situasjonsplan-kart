@@ -31,6 +31,13 @@ jobs:
       - name: Install and build
         run: npm ci && npm run build
 
+      # Cloudflare Web Analytics. The token is public: it is sent to the
+      # browser in the page HTML, so it is not a secret.
+      - name: Inject Cloudflare Web Analytics
+        env:
+          CF_BEACON_TOKEN: 3834ada728144672b6d067cb425bb745
+        run: node scripts/inject-cloudflare-analytics.mjs
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
