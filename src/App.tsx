@@ -139,6 +139,26 @@ function downloadPdf(blob: Blob, filename: string) {
   }, 60_000);
 }
 
+/**
+ * Cloudflare Web Analytics has no custom events, but its beacon treats SPA
+ * route changes as page views. Flip the URL to a virtual download path and
+ * back so downloads show up as a page in the Cloudflare dashboard.
+ *
+ * `replaceState` keeps the history stack unchanged. The restore still produces
+ * one extra page view for the current page in browsers using the beacon's
+ * Navigation API integration.
+ */
+function trackDownload(format: string) {
+  const path = `${import.meta.env.BASE_URL}lastet-ned/${encodeURIComponent(format)}`;
+  const current = window.location.href;
+  try {
+    window.history.replaceState(window.history.state, '', path);
+    window.history.replaceState(window.history.state, '', current);
+  } catch {
+    // Embedded browsers may disallow History API calls; tracking is optional.
+  }
+}
+
 const TOOL_HINTS: Record<Tool, string> = {
   pan: 'Klikk på et objekt for å velge det. Dra objektet for å flytte det, eller bruk piltastene (Shift for større steg). Delete eller Backspace sletter.',
   text: 'Klikk i kartet der teksten skal stå. Deretter skriver du teksten i panelet Valgt objekt.',
@@ -759,6 +779,7 @@ export default function App() {
         type: 'application/pdf',
       });
       downloadPdf(blob, rendered.filename);
+      trackDownload(form.format);
       setMessage(
         `Situasjonsplanen er lastet ned som ${rendered.filename}.`,
       );
